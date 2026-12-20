@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Agent</title>
+<style>
+  :root { --bg: #f3f5f9; --card: #fff; --ink: #1b2333; --soft: #5b6680; --line: #dbe0ea; --brand: #2b4acb; --on-brand: #fff; --mine: #e4e9fb; --ok: #0f6b4f; --ok-soft: #e0f3ec; --warn: #8f3d00; --warn-soft: #fdeee0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #11151f; --card: #1a2030; --ink: #e8ecf6; --soft: #9ea9c2; --line: #2d3549; --brand: #9db0ff; --on-brand: #11151f; --mine: #27304d; --ok: #7fd6b8; --ok-soft: #16342b; --warn: #f5b183; --warn-soft: #3b2414; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header, .log, .bottom { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 20px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  header p { margin: 0; color: var(--soft); font-size: .875rem; }
+  select, input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 85%; padding: 11px 15px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.mine { align-self: flex-end; background: var(--mine); border-color: transparent; }
+  .msg.error { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .steps { align-self: flex-start; max-width: 85%; margin-top: -8px; font-size: .82rem; color: var(--soft); }
+  .steps summary { cursor: pointer; }
+  .steps ul { margin: 6px 0 0; padding-left: 18px; }
+  .ticket { align-self: flex-start; background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 8px 14px; font-size: .9rem; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .examples button { font-size: .85rem; padding: 6px 12px; text-align: left; }
+  form { display: flex; gap: 10px; }
+  form input { flex: 1; }
+  form button { background: var(--brand); color: var(--on-brand); border-color: var(--brand); font-weight: 600; }
+  form button:disabled { opacity: .6; cursor: wait; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="name">Support</h1><p>Demo with fictional businesses. Please don't enter real personal details.</p></div>
+  <select id="tenant" aria-label="Business"></select>
+</header>
+<div class="log" id="log" aria-live="polite"></div>
+<div class="bottom">
+  <div class="examples" id="examples"></div>
+  <form id="form">
+    <input id="text" aria-label="Your message" placeholder="Type a message" maxlength="1000" required autocomplete="off">
+    <button id="send">Send</button>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const STEPS = { search_help_center: "Searched the help articles", look_up_order: "Checked the order", hand_off_to_human: "Passed it to the team" };
+let tenants = [], tenant, conversation = null;
+
+// Text is only ever added as text, never as HTML.
+function add(kind, text) {
+  const box = document.createElement("div");
+  box.className = kind;
+  box.textContent = text;
+  $("log").append(box);
+  box.scrollIntoView({ block: "end" });
+  return box;
+}
+
+function addSteps(reply) {
+  if (!reply.tools.length) return;
+  const box = document.createElement("details");
+  box.className = "steps";
+  const title = document.createElement("summary");
+  title.textContent = `How I got this (${reply.seconds} s)`;
+  const list = document.createElement("ul");
+  for (const line of [...reply.tools.map(tool => STEPS[tool] || tool), ...reply.sources.map(name => `Read “${name}”`)]) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.append(item);
+  }
+  box.append(title, list);
+  $("log").append(box);
+}
+
+function start(id) {
+  tenant = tenants.find(t => t.id === id);
+  conversation = null;
+  $("name").textContent = tenant.name;
+  $("log").replaceChildren();
+  add("msg", tenant.greeting);
+  $("examples").replaceChildren(...tenant.examples.map(text => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.onclick = () => { if (!$("send").disabled) { $("text").value = text; $("form").requestSubmit(); } };
+    return button;
+  }));
+}
+
+$("tenant").onchange = () => start($("tenant").value);
+
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  if ($("send").disabled || !tenant) return;
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  $("examples").replaceChildren();
+  add("msg mine", text);
+  const waiting = add("msg", "Typing…");
+  $("send").disabled = $("tenant").disabled = true;
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenant: tenant.id, text, conversation }),
+    });
+    const reply = await response.json();
+    waiting.remove();
+    if (!response.ok) {
+      add("msg error", typeof reply.detail === "string" ? reply.detail : "That message could not be sent. Please shorten it.");
+      return;
+    }
+    conversation = reply.conversation;
+    add("msg", reply.answer.replaceAll("**", ""));
+    if (reply.ticket) add("ticket", `Ticket ${reply.ticket} opened for the team`);
+    addSteps(reply);
+    $("log").lastElementChild.scrollIntoView({ block: "end" });
+  } catch {
+    waiting.remove();
+    add("msg error", "The server could not be reached. Check your connection and try again.");
+  } finally {
+    $("send").disabled = $("tenant").disabled = false;
+    $("text").focus();
+  }
+};
+
+fetch("/api/tenants").then(r => r.json()).then(list => {
+  tenants = list;
+  for (const t of list) $("tenant").append(new Option(t.name, t.id));
+  const first = list.find(t => t.id === "trailpeak") || list[0];
+  $("tenant").value = first.id;
+  start(first.id);
+}).catch(() => add("msg error", "The demo could not load. Reload the page to try again."));
+</script>
+</body>
+</html>

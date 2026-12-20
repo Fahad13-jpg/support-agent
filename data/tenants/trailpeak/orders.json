@@ -1,0 +1,5 @@
+[
+  {"order_id": "TP-1042", "email": "maya@example.com", "status": "shipped", "items": ["Ridge 2 tent"], "total_usd": 249, "placed": "2026-12-14", "carrier": "UPS", "tracking": "TEST-884201", "expected": "2026-12-22"},
+  {"order_id": "TP-1057", "email": "omar@example.com", "status": "processing", "items": ["Granite leather boots, size 10", "Boot wax"], "total_usd": 188, "placed": "2026-12-19"},
+  {"order_id": "TP-0991", "email": "lena@example.com", "status": "delivered", "items": ["Storm jacket, M"], "total_usd": 160, "placed": "2026-11-02", "delivered": "2026-11-07"}
+]

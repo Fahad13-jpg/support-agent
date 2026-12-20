@@ -1,0 +1,8 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+data/support.db*
+evals/latest_run.json
+data/models/
+data/tenants/*/vectors.npz
