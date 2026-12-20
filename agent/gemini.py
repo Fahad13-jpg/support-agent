@@ -30,7 +30,7 @@ def client() -> genai.Client:
             load_dotenv()
             key = os.getenv("GEMINI_API_KEY")
             if not key:
-                raise SystemExit("No GEMINI_API_KEY found. Copy .env.example to .env and add your free key.")
+                raise GeminiUnavailable("No GEMINI_API_KEY found. Copy .env.example to .env and add your free key.")
             _client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT))
     return _client
 
