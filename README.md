@@ -1,5 +1,9 @@
 # Multi-Business Support Agent
 
+**Live demo: https://support-agent-cyan-beta.vercel.app**
+
+The first message after a quiet spell takes longer, and demo chats and tickets are erased regularly. It runs on free quotas.
+
 An AI support agent that answers from a company's own help articles, checks orders, and passes
 the customer to a person when it should. One installation serves several businesses, and none
 can see another's data. Both demo businesses are fictional.
