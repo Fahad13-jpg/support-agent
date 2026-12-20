@@ -7,7 +7,7 @@ from typing import Callable
 
 from google.genai import types
 
-from agent import gemini
+from agent import backup
 from agent.embed import embed
 from agent.graph import build_graph
 from agent.knowledge import load_knowledge
@@ -31,7 +31,7 @@ def message(role: str, text: str) -> types.Content:
 
 
 class SupportService:
-    def __init__(self, store: Store, chat: Callable = gemini.chat, embed: Callable = embed, data: Path = DATA):
+    def __init__(self, store: Store, chat: Callable = backup.chat, embed: Callable = embed, data: Path = DATA):
         self.store = store
         self.chat = chat
         self.tenants, self.knowledge, self.orders = {}, {}, {}

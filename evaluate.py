@@ -1,5 +1,7 @@
 """Give the agent an exam. Run: python evaluate.py  (add ids to run only those)
 
+Add --groq to test the backup model instead of Gemini.
+
 Each scenario checks three things:
   tools  - did it use the tools it should have used?
   leaks  - did it avoid words it must never say?
@@ -11,7 +13,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from agent import gemini
+from agent import backup, gemini
 from agent.service import SupportService
 from agent.store import Store
 
@@ -61,15 +63,17 @@ def run(scenario: dict, service: SupportService) -> dict:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     scenarios = json.loads((EVALS / "scenarios.json").read_text(encoding="utf-8"))
-    if sys.argv[1:]:
-        scenarios = [s for s in scenarios if s["id"] in sys.argv[1:]]
+    with_groq = "--groq" in sys.argv
+    wanted = [word for word in sys.argv[1:] if word != "--groq"]
+    if wanted:
+        scenarios = [s for s in scenarios if s["id"] in wanted]
     gemini.client()
     show = {True: "ok", False: "FAIL", None: "-"}
     print(f"{'scenario':<18}{'tools':<7}{'leaks':<7}{'answer':<8}note")
     results = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        service = SupportService(Store(Path(folder) / "eval.db"))
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        service = SupportService(Store(Path(folder) / "eval.db"), backup.groq if with_groq else gemini.chat)
+        with ThreadPoolExecutor(max_workers=1 if with_groq else 4) as pool:
             for job in as_completed([pool.submit(run, s, service) for s in scenarios]):
                 r = job.result()
                 results.append(r)

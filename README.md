@@ -25,6 +25,7 @@ message -> model -> needs information? -> tools -> model -> ... -> reply
 | Invented policies | It answers from the articles and offers a person when they have no answer |
 | Endless loops or empty replies | Five steps at most, then a ticket is opened automatically |
 | One visitor uses up the quota | Limited messages per visitor |
+| The AI service is down or its daily limit is reached | Groq takes over, even in the middle of a conversation |
 
 Not included: customer login, encryption of stored chats, automatic deletion of old chats.
 A real deployment needs these, and orders would come from the client's shop system.
@@ -42,7 +43,7 @@ Open http://127.0.0.1:8000 for the chat and http://127.0.0.1:8000/admin for tick
 
 ```powershell
 .venv\Scripts\python -m pytest      # no AI calls
-.venv\Scripts\python evaluate.py    # 17 scenarios against the real model
+.venv\Scripts\python evaluate.py    # 17 scenarios against the real model (add --groq to test the backup)
 ```
 
 ## Add a business
@@ -59,8 +60,10 @@ using `## ` for each topic. No code changes are needed.
 - Reading the other 8 replies of that earlier run showed two failures, now fixed. The agent said
   "we do not rent out tents" when the articles never mention rental, and it searched in Spanish
   with an English-only search model, so it missed an answer it had.
+- The Groq backup model, tested alone on the same scenarios and graded by hand: right tools 17/17,
+  nothing leaked 17/17, right reply 16/17. It opened a ticket for an off-topic request.
 - The fixes were made after seeing these scenarios, so 17/17 is not a prediction for new questions.
 
 ## Built with
 
-Python, LangGraph, FastAPI, Gemini (free tier), bge-small embeddings on the CPU, BM25, SQLite.
+Python, LangGraph, FastAPI, Gemini (free tier) with Groq as backup, bge-small embeddings on the CPU, BM25, SQLite.
