@@ -3,106 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support Agent</title>
+<title>Support agent demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-  :root { --bg: #f3f5f9; --card: #fff; --ink: #1b2333; --soft: #5b6680; --line: #dbe0ea; --brand: #2b4acb; --on-brand: #fff; --mine: #e4e9fb; --ok: #0f6b4f; --ok-soft: #e0f3ec; --warn: #8f3d00; --warn-soft: #fdeee0; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #11151f; --card: #1a2030; --ink: #e8ecf6; --soft: #9ea9c2; --line: #2d3549; --brand: #9db0ff; --on-brand: #11151f; --mine: #27304d; --ok: #7fd6b8; --ok-soft: #16342b; --warn: #f5b183; --warn-soft: #3b2414; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
-  header, .log, .bottom { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 20px; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  h1 { font-size: 1.15rem; margin: 0; }
-  header p { margin: 0; color: var(--soft); font-size: .875rem; }
-  select, input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  /* Each business sets the same few colours; everything below uses only these. */
+  :root {
+    color-scheme: light dark;
+    --title: "Figtree";
+    --scene: light-dark(#dfe5ea, #1a2026); --on-scene: light-dark(#17212b, #eef2f5);
+    --brand: light-dark(#27445c, #a9cbe6); --on-brand: light-dark(#fff, #10202c);
+    --mine: light-dark(#e3ebf2, #29404f);
+    --card: light-dark(#fff, #171b1e); --ink: light-dark(#1b2124, #eceff0); --soft: light-dark(#566166, #a5b0b4);
+    --line: light-dark(#dfe4e5, #30383c); --fill: light-dark(#f3f5f5, #21272a);
+    --warn: light-dark(#8c2f12, #ffb59c); --warn-soft: light-dark(#fdeae3, #43241a);
+  }
+  [data-business=trailpeak] {
+    --title: "Barlow Semi Condensed";
+    --scene: light-dark(#ffd9ae, #14263a); --on-scene: light-dark(#33201a, #fff1e0);
+    --brand: light-dark(#b23a12, #ff9d6b); --on-brand: light-dark(#fff, #33130a);
+    --mine: light-dark(#ffe8d6, #4b2c1d);
+  }
+  [data-business=brightsmile] {
+    --scene: light-dark(#bfe8ee, #0f3440); --on-scene: light-dark(#0c3540, #e6fafc);
+    --brand: light-dark(#0b6475, #7fdbe8); --on-brand: light-dark(#fff, #06262d);
+    --mine: light-dark(#dcf3f6, #17434e);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--scene); color: var(--ink); font: 16px/1.5 "Figtree", system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  button, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  .log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-  .msg { max-width: 85%; padding: 11px 15px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .msg.mine { align-self: flex-end; background: var(--mine); border-color: transparent; }
-  .msg.error { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-  .steps { align-self: flex-start; max-width: 85%; margin-top: -8px; font-size: .82rem; color: var(--soft); }
-  .steps summary { cursor: pointer; }
-  .steps ul { margin: 6px 0 0; padding-left: 18px; }
-  .ticket { align-self: flex-start; background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 8px 14px; font-size: .9rem; }
-  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .examples button { font-size: .85rem; padding: 6px 12px; text-align: left; }
-  form { display: flex; gap: 10px; }
-  form input { flex: 1; }
-  form button { background: var(--brand); color: var(--on-brand); border-color: var(--brand); font-weight: 600; }
-  form button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .page { position: relative; height: 100dvh; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(400px, 480px); gap: 0 clamp(24px, 4vw, 64px); padding: clamp(16px, 2.4vw, 32px) clamp(20px, 4vw, 56px); }
+
+  nav { display: flex; align-self: start; gap: 4px; padding: 4px; justify-self: start; background: var(--card); border-radius: 14px; }
+  nav button { min-height: 44px; padding: 6px 16px; border: 0; border-radius: 10px; background: none; font-weight: 600; font-size: .95rem; }
+  nav button:hover { background: var(--fill); }
+  nav button[aria-pressed=true] { background: var(--brand); color: var(--on-brand); }
+  nav button:disabled { cursor: wait; }
+
+  .intro { color: var(--on-scene); padding-top: clamp(20px, 5vh, 56px); max-width: 560px; }
+  h1 { margin: 0; font: 700 clamp(2.4rem, 4.4vw, 3.4rem)/1.02 var(--title), system-ui, sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+  .intro p { margin: 14px 0 0; font-size: 1.1rem; max-width: 40ch; font-weight: 500; }
+
+  .chat { grid-area: 1 / 2 / 3 / 3; min-height: 0; display: flex; flex-direction: column; background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px rgb(20 20 30 / .28); }
+  .top { display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 18px; background: var(--brand); color: var(--on-brand); }
+  .top svg { flex: none; width: 42px; height: 42px; }
+  .top div { flex: 1; }
+  .top strong { display: block; font-size: 1.05rem; line-height: 1.25; }
+  .top span { font-size: .875rem; }
+  .top button { min-height: 44px; padding: 6px 12px; border: 1px solid currentColor; border-radius: 10px; background: none; font-size: .9rem; font-weight: 600; flex: none; }
+  .top button:disabled { opacity: .6; cursor: wait; }
+  .top :focus-visible { outline-color: currentColor; }
+
+  .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: var(--fill); align-self: flex-start; overflow-wrap: anywhere; }
+  .msg p, .msg ul { margin: 0; }
+  .msg ul { padding-left: 20px; }
+  .msg > :is(p, ul) + :is(p, ul) { margin-top: 8px; }
+  .msg.mine { align-self: flex-end; background: var(--mine); border-radius: 18px 18px 5px 18px; white-space: pre-wrap; margin-top: 8px; }
+  .msg.error { background: var(--warn-soft); color: var(--warn); }
+  .msg.error button { display: block; margin-top: 8px; min-height: 44px; padding: 6px 14px; border: 1px solid currentColor; border-radius: 10px; background: none; font-weight: 600; }
+
+  .typing { display: flex; gap: 5px; padding: 17px 16px; }
+  .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); animation: dot 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+
+  .steps { align-self: flex-start; max-width: 92%; font-size: .875rem; color: var(--soft); padding-left: 6px; }
+  .steps summary { cursor: pointer; padding: 5px 0; }
+  .steps summary:hover { color: var(--ink); }
+  .steps ul { margin: 2px 0 6px; padding-left: 20px; }
+
+  .ticket { align-self: stretch; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--brand); border-radius: 14px; }
+  .ticket svg { flex: none; width: 34px; height: 34px; color: var(--brand); }
+  .ticket strong { display: block; }
+  .ticket span { font-size: .9rem; color: var(--soft); }
+
+  .examples { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 12px; }
+  .examples button { max-width: 92%; min-height: 44px; padding: 9px 15px; text-align: left; border: 1.5px solid var(--brand); color: var(--brand); background: none; border-radius: 16px; font-weight: 500; line-height: 1.35; }
+  .examples button:hover { background: var(--mine); }
+
+  .bottom { padding: 12px 16px 12px; border-top: 1px solid var(--line); }
+  form { display: flex; align-items: flex-end; gap: 8px; padding: 5px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); }
+  form:focus-within { border-color: var(--brand); }
+  textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; padding: 10px 8px 10px 12px; max-height: 140px; line-height: 1.5; }
+  textarea::placeholder { color: var(--soft); opacity: 1; }
+  form button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--brand); color: var(--on-brand); }
+  form button:disabled { opacity: .5; cursor: wait; }
+  .bottom p { margin: 8px 2px 0; font-size: .82rem; color: var(--soft); text-align: center; }
+
+  @media (max-width: 860px) {
+    .page { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding: 10px 0 0; gap: 0; }
+    nav { margin: 0 16px; justify-self: center; }
+    nav button { padding: 6px 12px; font-size: .9rem; }
+    .intro { padding: 12px 18px 86px; max-width: none; text-align: center; }
+    .intro p { display: none; }
+    h1 { font-size: 2rem; }
+    .chat { grid-area: 3 / 1; border-radius: 22px 22px 0 0; }
+    .scene { height: 244px; }
+    .top { padding-block: 10px; }
+  }
+  @media (max-height: 640px) { .intro { display: none; } .page { row-gap: 10px; } }
+
+  /* Colours of the two drawings, by day and by night. */
+  .sun { fill: light-dark(#fff3d6, #f4ead2); }
+  .far { fill: light-dark(#f0a988, #2b4159); } .far-d { fill: light-dark(#df9078, #233650); }
+  .mid { fill: light-dark(#b9665c, #213349); } .mid-d { fill: light-dark(#9b4f50, #1a2a3e); }
+  .snow { fill: light-dark(#fff1e0, #8fa5ba); }
+  .hill { fill: light-dark(#5d3a43, #14202f); } .near { fill: light-dark(#33252f, #0c1520); }
+  .pine { fill: light-dark(#274038, #0f2624); } .pine-d { fill: light-dark(#1b302b, #0a1b1a); }
+  .tent { fill: light-dark(#f2703a, #f08a4b); } .tent-d { fill: light-dark(#c24d1f, #b9571f); } .glow { fill: #ffe2a0; }
+  .window { fill: light-dark(#e9fafb, #17505f); } .frame { fill: light-dark(#fff, #2c6b79); }
+  .ray { fill: light-dark(#d3f1f5, #123d4a); }
+  .shelf { fill: light-dark(#0b6475, #0a5262); } .wall { fill: light-dark(#2b8fa0, #08404d); }
+  .tooth { fill: light-dark(#fff, #eefbfc); } .tooth-d { fill: light-dark(#d6edf2, #bcdde4); }
+  .face { fill: none; stroke: #0c3540; stroke-width: 7; stroke-linecap: round; }
+  .coral { fill: #ff7d6b; } .coral-d { fill: #e05c4c; } .steel { fill: light-dark(#9fc3cc, #86aab4); } .steel-l { fill: #eef9fb; }
+  .glass { fill: light-dark(#fff, #bfe8ee); opacity: .55; } .leaf { fill: #3f9d6c; } .leaf-d { fill: #2c7d54; }
 </style>
 </head>
 <body>
-<header>
-  <div><h1 id="name">Support</h1><p>Demo with fictional businesses. Please don't enter real personal details.</p></div>
-  <select id="tenant" aria-label="Business"></select>
-</header>
-<div class="log" id="log" aria-live="polite"></div>
-<div class="bottom">
-  <div class="examples" id="examples"></div>
-  <form id="form">
-    <input id="text" aria-label="Your message" placeholder="Type a message" maxlength="1000" required autocomplete="off">
-    <button id="send">Send</button>
-  </form>
+<svg class="scene" id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+
+<div class="page">
+  <nav id="tenants" aria-label="Choose a demo business"></nav>
+  <header class="intro">
+    <h1 id="name">Support agent</h1>
+    <p id="about"></p>
+  </header>
+
+  <main class="chat">
+    <div class="top">
+      <svg viewBox="0 0 42 42" id="logo" aria-hidden="true"></svg>
+      <div><strong>Support assistant</strong><span>AI, with a team behind it</span></div>
+      <button type="button" id="restart">New chat</button>
+    </div>
+    <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+    <div class="bottom">
+      <form id="form">
+        <textarea id="text" rows="1" aria-label="Your message" placeholder="Ask a question" maxlength="1000" required></textarea>
+        <button id="send" aria-label="Send message"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 18V4M5 10l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <p>Demo with a fictional business. Please don't enter real personal details.</p>
+    </div>
+  </main>
 </div>
+
+<!-- A business's look: its drawing, its logo and one line about what the assistant does. -->
+<template id="scene-trailpeak"><svg>
+  <circle class="sun" cx="640" cy="300" r="74"/>
+  <path class="far" d="M0 560 150 400 250 490 400 405 520 480 640 400 800 520 960 390 1200 560V800H0z"/>
+  <path class="far-d" d="M400 405 520 480 470 540 430 470zM150 400 250 490 220 530 170 460zM960 390 1200 560 1010 540z"/>
+  <path class="mid" d="M0 620 120 540 330 400 480 540 600 480 790 610 950 520 1200 640V800H0z"/>
+  <path class="mid-d" d="M330 400 480 540 540 640 400 640 350 520zM600 480 790 610 700 660 620 560z"/>
+  <path class="snow" d="M330 400 258 448 290 455 312 440 338 470 356 446 388 456z"/>
+  <path class="hill" d="M0 670C180 600 360 640 560 660S960 600 1200 660V800H0z"/>
+  <g id="pines"></g>
+  <path class="near" d="M0 742C240 690 480 722 700 730S1040 712 1200 738V800H0z"/>
+  <path class="tent" d="M330 726 436 606 486 726z"/><path class="tent-d" d="M436 606 560 716 486 726z"/>
+  <path class="glow" d="M380 726 434 630 452 726z"/><path class="tent-d" d="M434 630 452 726 428 726z"/>
+</svg></template>
+<template id="scene-brightsmile"><svg>
+  <path class="ray" d="M660 0H900L420 800H40z"/>
+  <rect class="frame" x="640" y="250" width="300" height="330" rx="18"/><rect class="window" x="658" y="268" width="126" height="294" rx="6"/><rect class="window" x="796" y="268" width="126" height="294" rx="6"/>
+  <rect class="wall" y="690" width="1200" height="110"/><rect class="shelf" y="672" width="1200" height="26"/>
+  <path class="tooth" d="M250 420c34-30 70-8 96-8s62-22 96 8c42 38 26 104 8 146-14 34-14 106-44 106-28 0-22-74-60-74s-32 74-60 74c-30 0-30-72-44-106-18-42-34-108 8-146z"/>
+  <path class="tooth-d" d="M442 420c42 38 26 104 8 146-14 34-14 106-44 106-12 0-18-14-23-30 30-30 60-130 22-230 14-2 26 0 37 8z"/>
+  <path class="face" d="M304 494v10M384 494v10M316 534q28 26 56 0"/>
+  <path class="coral" d="M128 475h18v155h-18z"/><path class="coral-d" d="M140 475h6v155h-6z"/><path class="steel-l" d="M104 437h26v46h-26z"/><path class="coral" d="M128 433h18v54h-18z"/>
+  <path class="steel" d="M176 486h9v150h-9z"/><circle class="steel" cx="181" cy="462" r="30"/><circle class="steel-l" cx="181" cy="462" r="22"/>
+  <path class="glass" d="M104 560h108l-10 112h-88z"/>
+  <path class="leaf" d="M574 600c-64-20-66-84-58-104 40 10 66 50 58 104z"/><path class="leaf-d" d="M574 600c-8-70 24-116 60-124 10 50-10 104-60 124z"/><path class="leaf" d="M574 604c-14-60-8-120 0-146 18 30 22 90 0 146z"/>
+  <path class="coral" d="M526 596h96l-14 76h-68z"/><path class="coral-d" d="M596 596h26l-14 76h-24z"/>
+</svg></template>
+
 <script>
 const $ = id => document.getElementById(id);
 const STEPS = { search_help_center: "Searched the help articles", look_up_order: "Checked the order", hand_off_to_human: "Passed it to the team" };
+const CHAT_LOGO = '<path d="M5 9h32v21H20l-8 7v-7H5z" fill="currentColor"/>';
+const LOOKS = {
+  trailpeak: {
+    about: "Ask about an order, a return or how to look after your gear.",
+    logo: '<circle cx="21" cy="21" r="21" fill="currentColor"/><path d="M7 30 17 14l5 8 4-5 9 13z" fill="var(--brand)"/>',
+  },
+  brightsmile: {
+    about: "Ask about appointments, prices, insurance or getting ready for your visit.",
+    logo: '<circle cx="21" cy="21" r="21" fill="currentColor"/><path d="M13 12c3-3 6-1 8-1s5-2 8 1c4 4 1 10 0 13-1 3-1 8-3 8-3 0-2-7-5-7s-2 7-5 7c-2 0-2-5-3-8-1-3-4-9 0-13z" fill="var(--brand)"/>',
+  },
+};
 let tenants = [], tenant, conversation = null;
 
-// Text is only ever added as text, never as HTML.
-function add(kind, text) {
-  const box = document.createElement("div");
-  box.className = kind;
-  box.textContent = text;
+// Trees are the same shape at different places and sizes.
+$("scene-trailpeak").content.querySelector("#pines").innerHTML =
+  [[40, 700, 1.1], [105, 712, .8], [175, 704, 1.25], [245, 712, .75], [610, 716, 1.2], [680, 720, .85], [745, 712, 1.05], [850, 716, .8], [960, 712, 1.2], [1060, 716, .9], [1150, 712, 1.1]]
+    .map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="pine" d="M0-130 26-84H14L38-42H22L46 14H-46L-22-42H-38L-14-84H-26z"/><path class="pine-d" d="M0-130 26-84H14L38-42H22L46 14H8z"/></g>`).join("");
+
+// What people and the AI write is only ever added as text, never as HTML.
+function make(tag, kind, text) {
+  const box = document.createElement(tag);
+  if (kind) box.className = kind;
+  if (text !== undefined) box.textContent = text;
+  return box;
+}
+
+function add(box) {
   $("log").append(box);
-  box.scrollIntoView({ block: "end" });
+  $("log").scrollTop = $("log").scrollHeight;
+  return box;
+}
+
+// Understands the little formatting the AI uses: **bold**, bullet lines and paragraphs.
+function formatted(text) {
+  const box = make("div", "msg");
+  let list = null;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) { list = null; continue; }
+    const bullet = line.match(/^\s*[-*•]\s+(.*)/);
+    if (bullet && !list) box.append(list = make("ul"));
+    if (!bullet) list = null;
+    const target = make(bullet ? "li" : "p");
+    (bullet ? bullet[1] : line).split("**").forEach((part, i, all) => {
+      target.append(i % 2 && i < all.length - 1 ? make("strong", "", part) : part);
+    });
+    (list || box).append(target);
+  }
   return box;
 }
 
 function addSteps(reply) {
   if (!reply.tools.length) return;
-  const box = document.createElement("details");
-  box.className = "steps";
-  const title = document.createElement("summary");
-  title.textContent = `How I got this (${reply.seconds} s)`;
-  const list = document.createElement("ul");
-  for (const line of [...reply.tools.map(tool => STEPS[tool] || tool), ...reply.sources.map(name => `Read “${name}”`)]) {
-    const item = document.createElement("li");
-    item.textContent = line;
-    list.append(item);
-  }
-  box.append(title, list);
-  $("log").append(box);
+  const names = [...new Set(reply.tools)].map(tool => STEPS[tool] || tool);
+  const title = `${names.map((name, i) => i ? name[0].toLowerCase() + name.slice(1) : name).join(", ")} in ${reply.seconds} s`;
+  if (!reply.sources.length) { add(make("div", "steps", title)); return; }
+  const box = make("details", "steps"), list = make("ul");
+  list.append(...reply.sources.map(name => make("li", "", name)));
+  box.append(make("summary", "", title), make("div", "", "Help articles it read:"), list);
+  add(box);
+}
+
+function addTicket(id) {
+  const box = make("div", "ticket"), words = make("div");
+  box.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 9h28v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 10v14" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3"/></svg>';
+  words.append(make("strong", "", `Ticket ${id}`), make("span", "", "The team has a summary of what you need."));
+  box.append(words);
+  add(box);
+}
+
+function busy(on) {
+  $("send").disabled = $("restart").disabled = on;
+  for (const button of $("tenants").children) button.disabled = on;
 }
 
 function start(id) {
   tenant = tenants.find(t => t.id === id);
   conversation = null;
+  const look = LOOKS[id], scene = $(`scene-${id}`);
+  document.documentElement.dataset.business = id;
+  document.title = `${tenant.name} support`;
   $("name").textContent = tenant.name;
+  $("about").textContent = look ? look.about : "";
+  $("logo").innerHTML = look ? look.logo : CHAT_LOGO;
+  $("scene").replaceChildren(...(scene ? scene.content.firstChild.cloneNode(true).childNodes : []));
+  for (const button of $("tenants").children) button.setAttribute("aria-pressed", button.dataset.id === id);
   $("log").replaceChildren();
-  add("msg", tenant.greeting);
-  $("examples").replaceChildren(...tenant.examples.map(text => {
-    const button = document.createElement("button");
+  add(make("div", "msg", tenant.greeting));
+  const examples = make("div", "examples");
+  examples.append(...tenant.examples.map(text => {
+    const button = make("button", "", text);
     button.type = "button";
-    button.textContent = text;
-    button.onclick = () => { if (!$("send").disabled) { $("text").value = text; $("form").requestSubmit(); } };
+    button.onclick = () => send(text);
     return button;
   }));
+  add(examples);
+  $("log").scrollTop = 0;
 }
 
-$("tenant").onchange = () => start($("tenant").value);
-
-$("form").onsubmit = async event => {
-  event.preventDefault();
+async function send(text) {
   if ($("send").disabled || !tenant) return;
-  const text = $("text").value.trim();
-  if (!text) return;
-  $("text").value = "";
-  $("examples").replaceChildren();
-  add("msg mine", text);
-  const waiting = add("msg", "Typing…");
-  $("send").disabled = $("tenant").disabled = true;
+  $("log").querySelector(".examples")?.remove();
+  add(make("div", "msg mine", text));
+  await ask(text);
+}
+
+async function ask(text) {
+  const waiting = make("div", "msg typing");
+  waiting.setAttribute("aria-label", "The assistant is typing");
+  waiting.append(make("i"), make("i"), make("i"));
+  add(waiting);
+  busy(true);
+  const fail = (reason, again) => {
+    const box = make("div", "msg error", reason);
+    if (again) {
+      const button = make("button", "", "Try again");
+      button.type = "button";
+      button.onclick = () => { if (!$("send").disabled) { box.remove(); ask(text); } };
+      box.append(button);
+    }
+    add(box);
+  };
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -112,30 +317,55 @@ $("form").onsubmit = async event => {
     const reply = await response.json();
     waiting.remove();
     if (!response.ok) {
-      add("msg error", typeof reply.detail === "string" ? reply.detail : "That message could not be sent. Please shorten it.");
+      const known = typeof reply.detail === "string";
+      fail(known ? reply.detail : "That message could not be sent. Please shorten it.", known);
       return;
     }
     conversation = reply.conversation;
-    add("msg", reply.answer.replaceAll("**", ""));
-    if (reply.ticket) add("ticket", `Ticket ${reply.ticket} opened for the team`);
+    add(formatted(reply.answer));
+    if (reply.ticket) addTicket(reply.ticket);
     addSteps(reply);
-    $("log").lastElementChild.scrollIntoView({ block: "end" });
   } catch {
     waiting.remove();
-    add("msg error", "The server could not be reached. Check your connection and try again.");
+    fail("The server could not be reached. Check your connection and try again.", true);
   } finally {
-    $("send").disabled = $("tenant").disabled = false;
-    $("text").focus();
+    busy(false);
+    // On a phone, focusing would open the keyboard over the answer.
+    if (matchMedia("(hover: hover)").matches) $("text").focus();
   }
-};
+}
 
-fetch("/api/tenants").then(r => r.json()).then(list => {
+function fit() {
+  $("text").style.height = "auto";
+  $("text").style.height = `${$("text").scrollHeight}px`;
+}
+$("text").oninput = fit;
+$("text").onkeydown = event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); $("form").requestSubmit(); }
+};
+$("form").onsubmit = event => {
+  event.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || $("send").disabled || !tenant) return;
+  $("text").value = "";
+  fit();
+  send(text);
+};
+$("restart").onclick = () => { if (tenant) start(tenant.id); };
+
+fetch("/api/tenants").then(response => { if (!response.ok) throw new Error(); return response.json(); }).then(list => {
   tenants = list;
-  for (const t of list) $("tenant").append(new Option(t.name, t.id));
-  const first = list.find(t => t.id === "trailpeak") || list[0];
-  $("tenant").value = first.id;
-  start(first.id);
-}).catch(() => add("msg error", "The demo could not load. Reload the page to try again."));
+  $("tenants").append(...list.map(t => {
+    const button = make("button", "", t.name);
+    button.type = "button";
+    button.dataset.id = t.id;
+    button.onclick = () => { history.replaceState(null, "", `?business=${encodeURIComponent(t.id)}`); start(t.id); };
+    return button;
+  }));
+  // A link such as /?business=brightsmile opens that business directly.
+  const wanted = new URLSearchParams(location.search).get("business");
+  start((list.find(t => t.id === wanted) || list.find(t => t.id === "trailpeak") || list[0]).id);
+}).catch(() => add(make("div", "msg error", "The demo could not load. Reload the page to try again.")));
 </script>
 </body>
 </html>
