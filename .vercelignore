@@ -1,0 +1,15 @@
+.env
+.env.*
+.venv
+.git
+.github
+.pytest_cache
+__pycache__
+data/models
+data/pdfs
+data/support.db*
+data/index/cache
+data/index/llm_cache
+data/index/AMD_2022_10K
+evals
+tests
