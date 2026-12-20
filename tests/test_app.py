@@ -77,3 +77,12 @@ def test_pages_and_tenants(client):
 def test_lost_connection_is_not_a_crash(client, monkeypatch):
     monkeypatch.setattr(FakeService, "error", GeminiUnavailable("connection lost"))
     assert client.post("/api/chat", json={"tenant": "shop", "text": "hi"}).status_code == 502
+
+
+@pytest.mark.parametrize("on_vercel, last", [(True, 200), (False, 429)])
+def test_limit_is_per_visitor_behind_the_proxy(client, monkeypatch, on_vercel, last):
+    monkeypatch.setenv("VERCEL", "1" if on_vercel else "")
+    for _ in range(10):
+        client.post("/api/chat", json={"tenant": "shop", "text": "hi"}, headers={"x-real-ip": "1.1.1.1"})
+    other = client.post("/api/chat", json={"tenant": "shop", "text": "hi"}, headers={"x-real-ip": "2.2.2.2"})
+    assert other.status_code == last

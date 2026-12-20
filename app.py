@@ -25,7 +25,9 @@ log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.service = SupportService(Store(ROOT / "data" / "support.db"))
+    # On Vercel only /tmp can be written, and it is erased when the app restarts: fine for a demo only.
+    database = Path("/tmp/support.db") if os.getenv("VERCEL") else ROOT / "data" / "support.db"
+    app.state.service = SupportService(Store(database))
     yield
 
 
@@ -38,6 +40,16 @@ class Message(BaseModel):
     tenant: str
     text: str = Field(min_length=1, max_length=1000)
     conversation: str | None = None
+
+
+def visitor_address(request: Request) -> str:
+    """On Vercel every request comes from its proxy, which puts the real address in a header.
+
+    Elsewhere that header is ignored, because visitors could fake it.
+    """
+    if os.getenv("VERCEL"):
+        return request.headers.get("x-real-ip", "unknown")
+    return request.client.host if request.client else "unknown"
 
 
 def limit(visitor: str) -> None:
@@ -88,7 +100,7 @@ def chat(body: Message, request: Request) -> dict:
     conversation = body.conversation or uuid.uuid4().hex
     if not re.fullmatch(r"[0-9a-f]{32}", conversation):
         raise HTTPException(422, "Invalid conversation.")
-    limit(request.client.host if request.client else "unknown")
+    limit(visitor_address(request))
     try:
         reply = service.answer(body.tenant, conversation, body.text)
     except DailyLimitReached:
